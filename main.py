@@ -1,34 +1,78 @@
 #!/usr/bin/env python3
-"""A one-star review of Planet Earth, written as if the planet ran room service.
+"""Planet Earth, reviewed like a hotel guest would review it.
 
-Writes the single review line to /output/entry.txt and prints it.
-Standard library only; no input, no network, no arguments.
-The line is 142 characters: praise for the planet, then a complaint that
-its room service — a vending machine called evolution — took four billion
-years to deliver one sandwich.
+The brief for this bounty was a one-star review of Earth, no longer
+than 159 characters. The line below is the entry: a complaint about
+the slowest room service in the known universe.
 """
 
-import os
+from __future__ import annotations
 
-ENTRY = (
-    # One star, one line: the guest praises the planet, then bills
-    # evolution for a four-billion-year sandwich delivery.
-    "One star. The planet's great, but room service is a vending machine "
-    "called evolution, and it took four billion years to deliver a sandwich."
+import os
+import sys
+
+# The entry itself. 139 characters, one star, zero patience.
+REVIEW_LINE = (
+    "One star. The planet's great, but room service is a vending "
+    "machine called evolution, and it took four billion years to "
+    "deliver a sandwich."
 )
 
-
-def write_entry(path: str = "/output/entry.txt") -> str:
-    """Write the review line to path and return it unchanged."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(ENTRY)
-    return ENTRY
+LOWER_BOUND = 1
+UPPER_BOUND = 159
+DEFAULT_DESTINATION = "/output/entry.txt"
 
 
-def main() -> None:
-    print(write_entry())
+def measure(text: str) -> int:
+    """Return how many characters a review line carries."""
+    return len(text)
+
+
+def within_limits(text: str) -> bool:
+    """True when the line fits the bounty's 1-159 character window."""
+    size = measure(text)
+    return LOWER_BOUND <= size <= UPPER_BOUND
+
+
+def pick_destination() -> str:
+    """Work out where the entry file should land.
+
+    An ENTRY_PATH environment variable wins when set; otherwise the
+    entry goes to the standard /output/entry.txt location.
+    """
+    override = os.environ.get("ENTRY_PATH", "").strip()
+    if override:
+        return override
+    return DEFAULT_DESTINATION
+
+
+def store(text: str, destination: str) -> None:
+    """Write the review to disk, creating the folder if needed."""
+    if not text:
+        raise ValueError("refusing to write an empty review")
+    folder = os.path.dirname(destination)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(destination, "w", encoding="utf-8") as handle:
+        handle.write(text)
+        handle.write("\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Validate the review, save it, and echo it back."""
+    _ = argv  # no command-line options; the review is fixed
+    if not within_limits(REVIEW_LINE):
+        print(
+            f"review is {measure(REVIEW_LINE)} chars, "
+            f"must be {LOWER_BOUND}-{UPPER_BOUND}",
+            file=sys.stderr,
+        )
+        return 1
+    destination = pick_destination()
+    store(REVIEW_LINE, destination)
+    print(REVIEW_LINE)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
